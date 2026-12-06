@@ -19,10 +19,9 @@ The content library is currently hosted under the personal account `eskivoski-cp
 catalog.json
 midway-1942/
   README.md
-  scenario.json
-  map.json
-  hooks.js              # optional; only for scenario-specific logic
-  assets/
+  Demo/
+  Single Player/
+  Multiplayer/
 desert-war/
 the-ardennes/
 battle-of-britain/
@@ -31,7 +30,7 @@ market-garden/
 dardanelles/
 ```
 
-The exact folder slugs are stable IDs. Add scenarios here instead of creating a separate repository for each title.
+The exact folder slugs are stable IDs. Add scenarios here instead of creating a separate repository for each title. The existing Midway builds have been copied intact; they have not yet been refactored to load scenario data and shared packs.
 
 ## Scenario boundaries
 
@@ -45,13 +44,13 @@ The exact folder slugs are stable IDs. Add scenarios here instead of creating a 
 
 | Scenario | Current status |
 | --- | --- |
-| Midway | Existing demo, single-player and multiplayer builds; migration into this repository is pending. |
-| Desert War | Existing prototype; design work is paused. |
-| The Ardennes | Design repository exists; scenario content has not yet been consolidated. |
+| Midway | Demo, single-player and multiplayer source builds are consolidated here. |
+| Desert War | Prototype source repository and design work are paused. |
+| The Ardennes | Design and map work are paused. |
 | Battle of Britain | Planned. |
 | Operation Barbarossa (Moscow) | Planned. |
 | Operation Market Garden | Planned. |
-| Dardanelles | In the scenario catalogue; repository content is pending. |
+| Dardanelles | In the scenario catalogue; design and implementation are pending. |
 
 Coral Sea is excluded from the active catalogue because it was dropped from the lineup.
 
@@ -62,3 +61,5 @@ Coral Sea is excluded from the active catalogue because it was dropped from the 
 3. Add `scenario.json` and the map data, referencing versioned pack IDs.
 4. Add optional scenario-specific artwork and `hooks.js`.
 5. Document the rules, historical simplifications, build source and playtest results in the scenario directory.
+
+The original per-scenario repositories remain intact until the consolidated files and repository references have been reviewed.
