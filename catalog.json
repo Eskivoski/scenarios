@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "midway-1942",
+      "title": "Midway",
+      "family": "aeronaval",
+      "thumbnail": null
+    },
+    {
+      "id": "desert-war",
+      "title": "Desert War",
+      "family": "land",
+      "thumbnail": null
+    },
+    {
+      "id": "the-ardennes",
+      "title": "The Ardennes",
+      "family": "land",
+      "thumbnail": null
+    },
+    {
+      "id": "battle-of-britain",
+      "title": "Battle of Britain",
+      "family": "air",
+      "thumbnail": null
+    },
+    {
+      "id": "operation-barbarossa",
+      "title": "Operation Barbarossa (Moscow)",
+      "family": "land",
+      "thumbnail": null
+    },
+    {
+      "id": "market-garden",
+      "title": "Operation Market Garden",
+      "family": "land",
+      "thumbnail": null
+    },
+    {
+      "id": "dardanelles",
+      "title": "The Dardanelles",
+      "family": "aeronaval",
+      "thumbnail": null
+    }
+  ]
+}
