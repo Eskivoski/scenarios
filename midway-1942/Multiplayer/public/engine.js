@@ -4,6 +4,8 @@ const Midway = ((computerFactory) => {
   const INTERNAL_REPLAY = true;
   const STEP = 0.25;
   const LIMIT = 420;
+  const DEMO_LIMIT = 360;
+  const timeLimit = s => s.demo ? DEMO_LIMIT : LIMIT;
   const SCALE = 3;
   const RADAR = 45;
   const MEMORY = 30;
@@ -137,14 +139,19 @@ const Midway = ((computerFactory) => {
     return s;
   }
 
-  function create({ rng, human = "us", computerSide = null } = {}) {
-    const bases = Object.fromEntries([
+  function create({ rng, human = "us", computerSide = null, demo = false } = {}) {
+    const fullFleet = [
       ["akagi", "Akagi", "jp", .70, 93], ["kaga", "Kaga", "jp", .60, 96],
       ["soryu", "Sōryū", "jp", .80, 103], ["hiryu", "Hiryū", "jp", .69, 110],
       ["tone", "Tone", "jp", .85, 86, "cruiser"], ["chikuma", "Chikuma", "jp", .52, 87, "cruiser"],
       ["enterprise", "Enterprise", "us", .15, 95], ["hornet", "Hornet", "us", .22, 110],
       ["yorktown", "Yorktown", "us", .30, 98]
-    ].map(([id, name, side, angle, radius, kind]) => {
+    ];
+    const demoFleet = [
+      ["akagi", "Akagi", "jp", .70, 70], ["kaga", "Kaga", "jp", .60, 72],
+      ["tone", "Tone", "jp", .85, 65, "cruiser"], ["yorktown", "Yorktown", "us", .30, 73]
+    ];
+    const bases = Object.fromEntries((demo ? demoFleet : fullFleet).map(([id, name, side, angle, radius, kind]) => {
       const pos = sectorPoint(side, angle, radius);
       return [id, base(id, name, side, pos.x, pos.y, kind)];
     }));
@@ -166,34 +173,46 @@ const Midway = ((computerFactory) => {
           { title, role, number }, bases[ship], count));
       });
     }
-    for (const [id, fighters, dive, torp, scouts] of [
+    const japaneseGroups = demo ? [
+      ["akagi", [12, 12], [12], [14], 1], ["kaga", [14, 13], [11], [11], 1]
+    ] : [
       ["akagi", [12, 12], [9, 9], [17], 1], ["kaga", [14, 13], [9, 9], [13, 13], 1],
       ["soryu", [11, 10], [8, 8], [18], 0], ["hiryu", [11, 10], [9, 9], [18], 0]
-    ]) {
+    ];
+    for (const [id, fighters, dive, torp, scouts] of japaneseGroups) {
       add(id, "zero", fighters); add(id, "val", dive); add(id, "kate", torp);
       if (scouts) add(id, "kateScout", [scouts]);
     }
-    add("soryu", "d4y", [1]); add("tone", "e13a", [1, 1]);
+    if (!demo) add("soryu", "d4y", [1]);
+    add("tone", "e13a", [1, 1]);
     const delayedScout = roster.at(-1);
     delayedScout.firstLaunchAt = TONE_DELAY;
     if (computerSide !== "jp") delayedScout.order = { kind: "search", pos: sectorPoint("us", .25, 82) };
-    add("chikuma", "e13a", [2]);
-    for (const [id, fighters, scout, torp] of [
+    if (!demo) add("chikuma", "e13a", [2]);
+    const americanGroups = demo ? [["yorktown", [13, 12], 10, 12]] : [
       ["enterprise", [14, 13], 6, 14], ["hornet", [14, 13], 6, 15], ["yorktown", [13, 12], 6, 12]
-    ]) {
+    ];
+    for (const [id, fighters, scout, torp] of americanGroups) {
       add(id, "wildcat", fighters); add(id, "sbd", [12, 12]); add(id, "sbdScout", [scout]); add(id, "tbd", [torp]);
     }
-    add("midway", "pby", [11, 11, 8]);
-    for (const [g, fraction] of [[roster.at(-3), .77], [roster.at(-2), .23]]) {
+    const firstPatrol = roster.length;
+    add("midway", "pby", demo ? [4, 4] : [11, 11, 8]);
+    for (const [index, fraction] of [.77, .23].entries()) {
+      const g = roster[firstPatrol + index];
       const bearing = ZONES.jp.axis + (2 * fraction - 1) * ZONES.jp.half;
       g.opening = { bearing, heading: bearing };
     }
-    add("midway", "buffalo", [10, 10]); add("midway", "wildcat", [6]);
-    add("midway", "sbd", [16]); add("midway", "vindicator", [11]); add("midway", "avenger", [6]);
-    add("midway", "marauder", [4]); add("midway", "fortress", [10, 9]);
+    add("midway", "buffalo", demo ? [10] : [10, 10]);
+    if (!demo) add("midway", "wildcat", [6]);
+    add("midway", "sbd", demo ? [12] : [16]);
+    if (!demo) add("midway", "vindicator", [11]);
+    add("midway", "avenger", [6]);
+    if (!demo) {
+      add("midway", "marauder", [4]); add("midway", "fortress", [10, 9]);
+    }
     const state = {
-      time: 0, phase: "setup", rng, randomState: Math.floor(Math.random() * 4294967296), human, computerSide, nextAI: 0, bases, flights: Object.fromEntries(roster.map(g => [g.id, g])),
-      intel: { us: {}, jp: {} }, midwayIntel: { installations: 100, assessedAt: null, runway: null, runwayObservedAt: null }, events: { us: [], jp: [] }, engagements: [], replayLosses: [], audit: [], reports: [], aircraftNumbers, serial: 1, nextWave: { us: 1, jp: 1 },
+      time: 0, phase: "setup", rng, randomState: Math.floor(Math.random() * 4294967296), human, computerSide, demo, bases, flights: Object.fromEntries(roster.map(g => [g.id, g])),
+      intel: { us: {}, jp: {} }, midwayIntel: { installations: 100, assessedAt: null, runway: null, runwayObservedAt: null }, events: { us: [], jp: [] }, engagements: [], replayLosses: [], audit: [], reports: [], aircraftNumbers, nextAI: 0, serial: 1, nextWave: { us: 1, jp: 1 },
       airContactNumbers: { us: new Map(), jp: new Map() }, results: null
     };
     return rng ? state : attachRandom(state);
@@ -245,7 +264,8 @@ const Midway = ((computerFactory) => {
       : [near, near + .04, far];
     for (const [index, ship] of fleet.entries()) {
       const lane = reverse ? 1 - lanes[index] : lanes[index];
-      const radius = ship.kind === "cruiser" ? 98 : 105 + s.rng() * 9;
+      const radius = s.demo ? (ship.kind === "cruiser" ? 68 : 73 + s.rng() * 9) :
+        ship.kind === "cruiser" ? 98 : 105 + s.rng() * 9;
       ship.pos = sectorPoint(opponent, lane, radius);
       ship.stationLane = lane;
     }
@@ -345,7 +365,9 @@ const Midway = ((computerFactory) => {
       floatplaneBase(g, b) || (b.kind === "carrier" && carrierAircraft(s, g))));
   }
 
-  const assignedHome = (g, e) => g.transferDestination || e?.recoveryBase || g.home;
+  const assignedHome = (g, e) => e?.kind === "transfer" && !e.returning
+    ? e.target || g.transferDestination || g.home
+    : e?.recoveryBase || g.home;
 
   function landingOptions(s, g, e, previewBase = null) {
     const speed = TYPES[g.type].speed;
@@ -733,9 +755,12 @@ const Midway = ((computerFactory) => {
       if (g.state === "air" && !apply(s, g, o)) continue;
       const visualScramble = side !== s.computerSide && g.state !== "air" &&
         s.bases[g.base].kind === "carrier" && interceptContact?.live && interceptContact.source === "visual";
+      g.transferDestination = o.kind === "transfer" ? o.target : null;
       if (o.kind === "transfer") {
-        g.transferDestination = o.target;
-        for (const e of g.elements) e.deniedLanding = null;
+        for (const e of g.elements) {
+          e.deniedLanding = null;
+          e.noBaseReported = false;
+        }
       }
       g.order = visualScramble ? { ...o, visualScramble: true } : o;
       g.package = null;
@@ -771,7 +796,7 @@ const Midway = ((computerFactory) => {
     if (s.phase !== "play" || member?.side !== side || !isWaveMember(member)) return [];
     const groups = waveGroups(s, side, member.package);
     const order = { kind: "attack", target };
-    if (groups.some(g => (side !== s.computerSide && inCombat(g)) || !validOrder(s, g, order))) return [];
+    if (groups.some(g => (side === s.human && inCombat(g)) || !validOrder(s, g, order))) return [];
     const sighting = contactFor(s, side, target);
     for (const g of groups) {
       g.order = order;
@@ -869,8 +894,9 @@ const Midway = ((computerFactory) => {
     if (g.state === "ready" && g.order && facility(s, b)) {
       const o = g.order;
       if (!validOrder(s, g, o)) {
-        g.order = null;
-        log(s, g.side, "evCancelContact", g.name);
+        cancelOrder(g);
+        if (o.kind === "transfer") log(s, g.side, "evCancelTransfer", g.name, s.bases[o.target].name);
+        else log(s, g.side, "evCancelContact", g.name);
         return;
       }
       // A manual carrier scramble can pursue a contact sighted visually when ordered.
@@ -890,8 +916,9 @@ const Midway = ((computerFactory) => {
     }
     if (!g.order || !validOrder(s, g, g.order)) {
       if (g.order?.kind === "intercept") log(s, g.side, "evCancelContact", g.name);
+      if (g.order?.kind === "transfer") log(s, g.side, "evCancelTransfer", g.name, s.bases[g.order.target].name);
+      cancelOrder(g);
       g.state = "ready";
-      g.order = null;
       return;
     }
     if (g.order.kind === "intercept" && b.island && s.time > g.launchReadyAt &&
@@ -1390,20 +1417,36 @@ const Midway = ((computerFactory) => {
 
   function returnLeg(s, g, e) {
     const home = s.bases[assignedHome(g, e)];
-    if (compatibleLandingBase(s, g, home) && facility(s, home) &&
-        !hasLandingSpace(s, home, e) && e.deniedLanding !== home.id) {
+    const transfer = e.kind === "transfer" && !e.returning;
+    const full = facility(s, home) && !hasLandingSpace(s, home, e);
+    if (compatibleLandingBase(s, g, home) && full && e.deniedLanding !== home.id) {
       const approach = rendezvous(home, e.pos, TYPES[g.type].speed);
       if (approach.eta <= e.fuel + .03) {
-        if (distance(e.pos, home.pos) > .65) return approach.target;
+        if (distance(e.pos, home.pos) > .65) {
+          if (transfer) e.landing = home.id;
+          return approach.target;
+        }
         e.deniedLanding = home.id;
       }
     }
-    const leg = reachable(s, g, e);
+    let leg;
+    if (transfer) {
+      const { origin, alternatives } = landingOptions(s, g, e);
+      leg = [origin, ...alternatives].find(option =>
+        option && facility(s, option.b) && option.eta <= e.fuel + .03);
+      if (leg && leg.b.id !== home.id) {
+        log(s, g.side, full ? "evTransferDivertFull" : "evTransferDivert", g.name, home.name, leg.b.name);
+        e.target = leg.b.id;
+        e.deniedLanding = null;
+      }
+    } else {
+      leg = reachable(s, g, e);
+    }
     const destination = leg?.b.id ?? null;
     if (!destination && !e.noBaseReported) {
       Object.assign(log(s, g.side, "evNoBase", g.name), { unit: g.id, element: e.id });
     }
-    if (destination && e.landing !== destination && (destination !== g.home || e.landing)) {
+    if (!transfer && destination && e.landing !== destination && (destination !== g.home || e.landing)) {
       log(s, g.side, "evDivert", g.name, leg.b.name);
     }
     e.noBaseReported = !destination;
@@ -1609,6 +1652,7 @@ const Midway = ((computerFactory) => {
         e.returning = true;
         return returnLeg(s, g, e);
       }
+      // Close directly once the scout is within visual range.
       if (g.side === s.computerSide && TYPES[c.unitType]?.scout && distance(e.pos, c.pos) <= spec.air) return c.pos;
       return lead(e.pos, c, spec.speed);
     }
@@ -1635,8 +1679,9 @@ const Midway = ((computerFactory) => {
 
   function cruiserDefense(s, g, e) {
     if (g.side !== "us" || !g.armed || g.spent || e.returning) return;
-    for (const id of ["tone", "chikuma"]) {
-      const ship = s.bases[id];
+    for (const ship of Object.values(s.bases)) {
+      if (ship.side !== "jp" || ship.kind !== "cruiser") continue;
+      const { id } = ship;
       if (ship.hp <= 0 || distance(e.pos, ship.pos) > CRUISER_AA_RANGE || e.cruiserFire?.has(id)) continue;
       (e.cruiserFire ??= new Set()).add(id);
       const losses = Math.min(e.count, roll(s, (e.count * .06 + .2) * ship.hp / 100));
@@ -1739,7 +1784,8 @@ const Midway = ((computerFactory) => {
 
   function tick(s) {
     if (s.phase !== "play") return;
-    s.time = Math.min(LIMIT, s.time + STEP);
+    const limit = timeLimit(s);
+    s.time = Math.min(limit, s.time + STEP);
     for (const b of Object.values(s.bases)) if (b.hp > 0) updateShadow(s, b);
     for (const b of Object.values(s.bases)) {
       if (b.island) {
@@ -1770,7 +1816,7 @@ const Midway = ((computerFactory) => {
     const allSunk = side => carriers.filter(b => b.side === side).every(b => b.hp <= 0);
     const usVictory = allSunk("jp");
     const jpVictory = allSunk("us") && s.bases.midway.hp <= 0;
-    if (s.time >= LIMIT || usVictory || jpVictory) {
+    if (s.time >= limit || usVictory || jpVictory) {
       s.phase = "end";
       s.results = score(s);
       if (usVictory || jpVictory) {
@@ -1781,13 +1827,13 @@ const Midway = ((computerFactory) => {
   }
 
   const computer = computerFactory?.({
-    LIMIT, RESERVE, TYPES, INTERCEPT, LAUNCH, advanceBase, assignedHome, canFollow, clamp, compatibleLandingBase,
+    timeLimit, RESERVE, TYPES, INTERCEPT, LAUNCH, advanceBase, assignedHome, canFollow, clamp, compatibleLandingBase,
     distance, facility, hasLandingSpace, holdingStrike, inCombat, known, landingPlan, launchCanReach, lead, log,
     navalReference, order, other, pendingStrike, reachable, retargetWave, returnWave, routeRisk, sectorPoint,
     setCourse, targetElement, validOrder, visualScouts, waveGroups, waveReturnGroups
   });
 
-  return { create, attachRandom, normalizeLoadedMidway, start, deploy, tick, aboard, carrierCapacity, inZone, point, inMap, distance, other, TYPES, RADAR, MEMORY, LIMIT, SCALE,
+  return { create, attachRandom, normalizeLoadedMidway, start, deploy, tick, aboard, carrierCapacity, inZone, point, inMap, distance, other, TYPES, RADAR, MEMORY, LIMIT, DEMO_LIMIT, SCALE,
     MAP, ZONES, PATROL_RADIUS, runwayCount, visualScouts, installationsPercent, shipVisualRange, canShadow, shadow, waveReturnGroups, returnWave, patrolStart, setOpeningPatrol, sectorPoint, facility, reachable, rendezvous, getPosition, setCourse,
     coursePlan, validCourses, setCourses, routeRisk, strikeNeedsContact, navalStrikeUnlocked, canAttackMidway, validOrder, canFollow, inCombat, order, retargetWave, cancelOrder, known, score, searchPreview,
     isWaveMember, waveGroups, returningFromStrike, launchCanReach,

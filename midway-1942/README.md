@@ -1,9 +1,7 @@
-# Midway
+# Midway · IC 004
 
-Aeronaval scenario for Eskivoski Games.
+The current server edition of Midway uses the rules and AI from the consolidated IC 004 working build. A single application runs the full scenario against the AI, the full two-player scenario, and the reduced demo against the AI.
 
-- [Demo](Demo/) — standalone browser demo.
-- [Single Player](Single%20Player/) — full scenario for one player.
-- [Multiplayer](Multiplayer/) — server-based game and deployment instructions.
+[Run or deploy Midway](Multiplayer/) for all three modes. The application opens on the game lobby. The website can link directly to the demo at `/demo` on the Midway server.
 
-Related repositories: [shared engine and in-game interface](https://github.com/Eskivoski/eskivoski-games-core) · [Midway unit catalogue in the content library](https://github.com/eskivoski-cpu/eskivoski-games-library/blob/main/midway-unidades.md).
+The older standalone builds remain available under [Demo](Demo/) and [Single Player](Single%20Player/) for reference.

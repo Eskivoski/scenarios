@@ -1,29 +1,41 @@
-# Midway 014 for VPS
+# Midway · IC 004 Server
 
-This browser game supports two modes. The server runs the simulation in both modes and controls the computer opponent in solo games.
+The server runs the simulation, validates orders, keeps the two sides' information separate, and controls the computer opponent in the solo modes.
+
+| Mode | Scenario | How to start |
+| --- | --- | --- |
+| Against the AI | Full Midway with seven carriers | Choose a side and start the game after deployment. |
+| Two players | Full Midway with seven carriers | Create the game, share the private invitation, and wait for both players to be ready. |
+| Demo | Reduced forces with three carriers, Tone, and Midway on the shared map | Open `/demo` or select **Demo** in the lobby and choose a side. |
+
+The full scenario runs for up to 420 simulated minutes. The demo runs for up to 360 simulated minutes. The clock stops while the game is paused. In solo modes you can pause and change speed during play. In two-player mode the host sets the initial speed, and both players must agree to pause or resume.
 
 ## Run locally
 
-1. Download or clone the repository. Open a terminal in the `Multiplayer` folder, which contains `server.cjs`.
-2. Run `node server.cjs` with Node.js 22 or later. No dependencies need to be installed.
-3. Open [http://localhost:8080](http://localhost:8080). Select **Against the AI** or **Two players**, then choose your side and speed and select **Create game**.
+From the repository root, run these commands with Node.js 22 or later. No package installation is required.
 
-- **Against the AI:** Deploy your forces and select **Start game**. You can pause and change the speed during play.
-- **Two players:** Copy the invitation link and send it to the other player. For local testing, open it in a separate browser profile. The game starts when both players select **Ready to start**. The host sets the speed when creating the game, and both players must agree to pause or resume.
+```bash
+cd midway-1942/Multiplayer
+node server.cjs
+```
 
-The invitation can be used once. To rejoin, open the room URL from the same browser profile. The server saves the game and pauses it after 12 seconds without contact from a human player. Rooms expire seven days after the last action or the end of the game. Both players can view and download the replay after the game ends. Map notes stay private in the browser tab.
+Open [the game lobby](http://localhost:8080/) or [the demo lobby](http://localhost:8080/demo). To test two-player mode on one computer, open the invitation in a second browser profile or a private window. Each seat can use the invitation once. To rejoin, open the room URL from the same browser profile. Rooms expire seven days after the last action or the end of the game. The server pauses a running game after 12 seconds without contact from a human player. Map notes are private to the browser tab. Replays are available after the game ends.
+
+Run the simulation and recovery tests from this directory.
+
+```bash
+node --test test/*.test.cjs
+```
 
 ## Deploy on a VPS
 
-Serve the app at the root of an HTTPS domain or subdomain. Use a separate data directory for this installation and a different port if another service already uses port 8080.
-
-From the `Multiplayer` folder, run the following command as an unprivileged user with write access to the data directory:
+Serve the app at the root of an HTTPS domain or subdomain. Select a port that is free on the VPS and a persistent data directory writable by the service account.
 
 ```bash
-PUBLIC_ORIGIN=https://midway.example.com DATA_DIR=/var/lib/midway-014 PORT=8081 node server.cjs
+PUBLIC_ORIGIN=https://midway.example.com DATA_DIR=/var/lib/midway PORT=8081 node server.cjs
 ```
 
-Replace the example domain with the real one. The app listens on `127.0.0.1` by default. Configure a reverse proxy to terminate HTTPS and forward requests to the local port. For example, with Caddy:
+Replace the example origin with the public HTTPS address. The app binds to loopback by default. Terminate HTTPS at the reverse proxy. For example, with Caddy:
 
 ```caddyfile
 midway.example.com {
@@ -31,4 +43,4 @@ midway.example.com {
 }
 ```
 
-To keep the app running after you close the terminal, use the VPS service manager with the same working directory and environment variables. Keep the same domain and data directory when restarting.
+Run it under the VPS service manager with the same working directory, origin, and data directory across restarts. The website's demo link can point to `https://midway.example.com/demo`. The app uses room seats to resume games. Website profiles and per-profile demo allowances belong to the website integration.

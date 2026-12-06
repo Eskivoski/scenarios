@@ -22,15 +22,15 @@
   const losses = new Set(["evStrikeSunk", "evShipSunk", "evFlightDestroyed", "evStrikeDestroyedBase", "evBaseDestroyed"]);
   const combatResults = new Set(["evIntercept", "evIntercepted", "evInterceptedEscort",
     "evStrike", "evHit", "evHitClosed", "evHitRunway", "evHitDeck", "evCruiserAA"]);
-  const routine = new Set(["evStart", "evFuelLoss", "evStrikeReturning", "evLaunch", "evCancelContact", "evCancelIntercept", "evLand", "evDivert", "evNoBase", "evCancelTransfer", "evFollowOrdered",
+  const routine = new Set(["evStart", "evFuelLoss", "evStrikeReturning", "evLaunch", "evCancelContact", "evCancelIntercept", "evLand", "evDivert", "evNoBase", "evTransferDivertFull", "evTransferDivert", "evCancelTransfer", "evFollowOrdered",
     "evEscortFuel", "evEscortDivert", "evEscortNoRecovery", "evEscortComplete"]);
   let reportFilter = null;
   const followColor = "#95561a";
   const urgentEvents = new Set(["evStrikeHolding", "evUnderIntercept", "evHitClosed", "evShipSunk", "evNoBase", "evCancelContact", "evCancelIntercept"]);
   const urgentMinutes = 12;
   let shownUrgent, dismissedUrgent;
-  const camera = { zoom: 1, x: 0, y: 0 };
-  const maxZoom = 5 * Math.exp(.18 * 3);
+  const viewport = EskivoskiInterface.createMapViewport(canvas, M.MAP);
+  const { camera, projection, cursorPosition, mapPosition } = viewport;
   let pan = null, dragged = false;
   let deploymentDrag = null;
   let measure = null, measurePointer = null;
@@ -42,7 +42,6 @@
       $("tab-" + tab).setAttribute("aria-pressed", String(tab === active));
     }
   }
-  const mapSize = { left: -8, right: M.MAP.width + 8, top: -7, bottom: M.MAP.height + 7 };
   let game, selection, mode, draft, marked, notice, paused, lastFrame, lastPanel, riskConfirmed, expanded;
   let sprites = [], hoverPoint = null;
   let searchAim = null;
@@ -684,7 +683,7 @@
   function showSelectionDetail(detail, flight) {
     const count = flight ? '<strong class="aircraft-count">' +
       esc(tr("aircraftCount", flight.count, flight.initial)) + '</strong> · ' : "";
-    updateHTML($("selection-detail"), count + esc(detail));
+    updateHTML($("selection-detail"), count + (Array.isArray(detail) ? detail.map(esc).join(" · ") : esc(detail)));
   }
 
   function groupDetail(g) {
@@ -703,45 +702,41 @@
       if (g.order.escortPackage != null) overview += " · " + tr("escortWaveLabel", g.order.escortPackage);
       else if (target) overview += " · " + tr("escortTarget", groupName(target.name));
     }
-    if (g.state === "lost") return overview;
+    if (g.state === "lost") return [overview];
     if (g.state === "air") {
       const f = g.elements.filter(e => e.status === "air");
       const fuel = Math.min(...f.map(e => e.fuel));
       const home = game.bases[g.transferDestination || g.home];
-      const originLost = home.hp <= 0 ? " · " + tr("homeSunk") :
-        g.type === "e13a" && !M.facility(game, home) ? " · " + tr("homeFlightOpsClosed") : "";
+      const originLost = home.hp <= 0 ? tr("homeSunk") :
+        g.type === "e13a" && !M.facility(game, home) ? tr("homeFlightOpsClosed") : "";
       const transfers = f.filter(e => e.kind === "transfer" && !e.returning);
-      const transfer = transfers.length ? game.bases[transfers[0].target] : null;
-      const margins = (transfer ? transfers : f).map(e => {
-        const leg = transfer
-          ? (M.facility(game, transfer) ? M.rendezvous(transfer, e.pos, spec.speed) : null)
-          : M.reachable(game, g, e);
+      const transferMargins = new Map();
+      for (const e of transfers) {
+        const base = game.bases[e.target];
+        if (e.noBaseReported || !base) continue;
+        const eta = M.rendezvous(base, e.pos, spec.speed).eta;
+        transferMargins.set(base, Math.min(transferMargins.get(base) ?? Infinity, e.fuel - eta));
+      }
+      const returningMargins = f.filter(e => !transfers.includes(e)).map(e => {
+        const leg = M.reachable(game, g, e);
         return leg ? e.fuel - leg.eta : -1;
       });
-      const margin = Math.min(...margins);
-      const activePairs = f.length > 1 ? " · " + tr("activePairs", f.length) : "";
-      const detection = spec.scout ? " · " + tr(f.length > 1 ? "scoutRadiusApprox" : "scoutRadius",
+      const activePairs = f.length > 1 ? tr("activePairs", f.length) : "";
+      const detection = spec.scout ? tr(f.length > 1 ? "scoutRadiusApprox" : "scoutRadius",
         f[0]?.kind === "search" && !f[0].returning && f[0].orbitSince == null ? g.searchPattern?.radius ?? spec.sea : spec.sea) : "";
-      const arrival = transfer
-        ? (margin < 0 ? tr("transferUnreachable", transfer.name) : tr("transferMargin", transfer.name, timer(margin)))
-        : tr(margin < 0 ? (f.length === 1 ? "noRecoveryBase" : "noBaseGroup") : "returnMargin", timer(margin));
-      return overview + " · " + tr("minimumFuel", timer(fuel)) + " · " +
-        arrival + activePairs + originLost + detection;
+      const estimates = [...transferMargins].map(([base, margin]) => margin < 0
+        ? tr("transferUnreachable", base.name) : tr("transferMargin", base.name, timer(margin)));
+      if (transfers.length && !transferMargins.size) estimates.push(tr("noRecoveryBase"));
+      if (returningMargins.length) {
+        const margin = Math.min(...returningMargins);
+        estimates.push(margin < 0 ? tr(f.length === 1 ? "noRecoveryBase" : "noBaseGroup")
+          : tr("returnMargin", timer(margin)));
+      }
+      return [overview, tr("minimumFuel", timer(fuel)), ...estimates,
+        activePairs, transfers.length ? "" : originLost, detection].filter(Boolean);
     }
-    return overview + " · " + tr("groupSpecs", spec.speed, spec.fuel, spec.service);
-  }
-
-  function projection() {
-    const width = canvas.width, height = canvas.height;
-    const fit = Math.min((width - 24) / (mapSize.right - mapSize.left), (height - 16) / (mapSize.bottom - mapSize.top));
-    const scale = fit * camera.zoom;
-    const limitX = Math.max(0, (M.MAP.width - width / scale) / 2);
-    const limitY = Math.max(0, (M.MAP.height - height / scale) / 2);
-    camera.x = Math.max(-limitX, Math.min(limitX, camera.x));
-    camera.y = Math.max(-limitY, Math.min(limitY, camera.y));
-    const x = width / 2 + (camera.x - M.MAP.width / 2) * scale;
-    const y = height / 2 + (camera.y - M.MAP.height / 2) * scale;
-    return { scale, x, y, to: p => ({ x: x + p.x * scale, y: y + p.y * scale }) };
+    return [overview, tr("groupSpeed", spec.speed), tr("groupEndurance", spec.fuel),
+      tr("groupRearm", spec.service)];
   }
 
   function line(points, t, color, dashed = false) {
@@ -928,13 +923,9 @@
   }
 
   function paintMeasure(t) {
-    if (!measure) return;
-    const [start, end] = measure;
-    line(measure, t, "#704725", true);
-    const mid = t.to({ x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 });
-    const miles = new Intl.NumberFormat(getLanguage(), { maximumFractionDigits: 1, minimumFractionDigits: 1 })
-      .format(M.distance(start, end));
-    caption(tr("mapScale", miles), { x: mid.x + 6, y: mid.y - 8 }, "#704725", 13);
+    EskivoskiInterface.paintMeasure(measure, t, {
+      line, caption, language: getLanguage(), label: amount => tr("mapScale", amount)
+    });
   }
 
   function unitTypeLabel(type, contactKind) {
@@ -1018,10 +1009,8 @@
   }
 
   function renderMap() {
-    const width = canvas.clientWidth || canvas.width;
-    const height = canvas.clientHeight || canvas.height;
-    if (width !== canvas.width) canvas.width = width;
-    if (height !== canvas.height) canvas.height = height;
+    viewport.syncCanvasSize();
+    const width = canvas.width, height = canvas.height;
     const t = projection();
     const marker = Math.min(1.2, Math.max(.83, width / 900));
     ctx.fillStyle = oceanColor;
@@ -1205,7 +1194,7 @@
     mapNotes.paint(t);
   }
 
-  function select(id, multi) {
+  function select(id, multi, fromMap = false) {
     if ((mode === "escort" && !isBase(id) && !selection.has(id)) ||
         (mode === "transfer" && game.bases[id]?.side === game.human)) return contactAction(id);
     const naval = isBase(id) || isBase(first());
@@ -1216,12 +1205,14 @@
     else selection.add(id);
     marked = null;
     mode = null; draft = []; notice = null; searchAim = null; riskConfirmed = false;
+    if (fromMap) showTab("units");
     renderPanels();
   }
 
   function clearAirSelectionAfterOrder() {
     const groups = selectedGroups();
-    if (groups.length && ($("multi").checked || groups.length > 1)) selection.clear();
+    const primary = first();
+    if (groups.length && primary && ($("multi").checked || groups.length > 1)) selection = new Set([primary]);
     $("multi").checked = false;
   }
 
@@ -1392,36 +1383,16 @@
   }
 
   function resetZoom() {
-    Object.assign(camera, { zoom: 1, x: 0, y: 0 });
+    viewport.reset();
     pan = null;
-    canvas.classList?.remove("panning");
+    canvas.classList.remove("panning");
     renderMap();
   }
 
   $("zoom-reset").addEventListener("click", resetZoom);
-  canvas.addEventListener("wheel", event => {
-    event.preventDefault();
-    const rect = canvas.getBoundingClientRect();
-    const px = (event.clientX - rect.left) * canvas.width / rect.width - canvas.width / 2;
-    const py = (event.clientY - rect.top) * canvas.height / rect.height - canvas.height / 2;
-    const before = projection().scale;
-    camera.zoom = Math.max(1, Math.min(maxZoom, camera.zoom * Math.exp(-event.deltaY * (event.deltaMode ? .045 : .0018))));
-    if (camera.zoom === 1) return resetZoom();
-    const after = projection().scale;
-    camera.x += px * (1 / after - 1 / before);
-    camera.y += py * (1 / after - 1 / before);
-    renderMap();
-  }, { passive: false });
-
-  function cursorPosition(event) {
-    const rect = canvas.getBoundingClientRect();
-    return { x: (event.clientX - rect.left) * canvas.width / rect.width, y: (event.clientY - rect.top) * canvas.height / rect.height };
-  }
-
-  function mapPosition(p) {
-    const t = projection();
-    return { x: (p.x - t.x) / t.scale, y: (p.y - t.y) / t.scale };
-  }
+  $("zoom-in").addEventListener("click", () => viewport.zoomWithButton(1.35, resetZoom, renderMap));
+  $("zoom-out").addEventListener("click", () => viewport.zoomWithButton(1 / 1.35, resetZoom, renderMap));
+  canvas.addEventListener("wheel", event => viewport.zoomWithWheel(event, resetZoom, renderMap), { passive: false });
 
   function deploymentUnitAt(cursor) {
     let nearestUnit;
@@ -1506,18 +1477,7 @@
         canvas.setPointerCapture(event.pointerId);
         canvas.classList.add("panning");
       }
-      const scale = projection().scale;
-      const x = pan.x + (cursor.x - pan.start.x) / scale;
-      const y = pan.y + (cursor.y - pan.start.y) / scale;
-      camera.x = x;
-      camera.y = y;
-      projection();
-      // Re-anchor on the edge so reversing the drag moves the map immediately.
-      if (camera.x !== x || camera.y !== y) {
-        pan.start = cursor;
-        pan.x = camera.x;
-        pan.y = camera.y;
-      }
+      viewport.panTo(pan, cursor);
       searchAim = null;
       renderMap();
       return;
@@ -1617,7 +1577,7 @@
       mode === "transfer" ? hits.find(i => game.bases[i.id]?.side === game.human) : hits[0];
     if (!hit) return;
     if (hit.kind === "enemy") contactAction(hit.id);
-    else select(hit.id, event.shiftKey || $("multi").checked);
+    else select(hit.id, event.shiftKey || $("multi").checked, true);
   });
 
   for (const key of referencePanels) {
@@ -2215,7 +2175,7 @@
   $("chat-form").addEventListener("submit", async event => {
     event.preventDefault();
     const message = chatInput.value.trim();
-    if (!message || chatBusy || !connected || !room?.joined || room.mode === "ai") return;
+    if (!message || chatBusy || !connected || !room?.joined || room.mode !== "pvp") return;
     chatBusy = true;
     chatInput.readOnly = true;
     try {
@@ -2261,19 +2221,21 @@
   function renderLobby() {
     $("lobby-status").textContent = lobbyMessage ? tr(lobbyMessage) : "";
     $("new-room").hidden = Boolean(roomId);
+    $("mode-hint").hidden = Boolean(roomId) || $("game-mode").value !== "demo";
     $("home-link").hidden = !roomId || lobbyMessage === "onlineConnecting";
   }
 
   function renderRoom() {
     const side = game.human, rival = M.other(side);
-    const solo = room.mode === "ai";
+    const solo = room.mode !== "pvp";
     const setup = game.phase === "setup";
     const ready = setup && room.ready[side];
     $("player-side").textContent = tr(side);
-    $("room-edition").textContent = tr("edition") + " · " + tr(solo ? "modeAi" : "modePvp");
+    $("room-edition").textContent = tr("edition") + " · " + tr(room.mode === "demo" ? "modeDemo" : solo ? "modeAi" : "modePvp");
     $("room-speed").hidden = solo;
     $("room-speed").textContent = room.speed + "×";
     $("live-speed").hidden = !solo;
+    labelSpeeds($("live-speed"), room.mode);
     $("live-speed").value = String(room.speed);
     $("live-speed").disabled = busy || !connected || game.phase === "end";
     $("map-chat").hidden = solo;
@@ -2372,6 +2334,12 @@
     renderLobby();
   }
 
+  if (location.pathname === "/demo") $("game-mode").value = "demo";
+  $("game-mode").addEventListener("change", () => {
+    labelSpeeds($("speed"), $("game-mode").value);
+    renderLobby();
+  });
+
   $("new-room").addEventListener("submit", async event => {
     event.preventDefault();
     const button = event.currentTarget.querySelector("button");
@@ -2397,17 +2365,23 @@
     } catch { /* The selected link can be copied manually. */ }
   });
 
+  function labelSpeeds(select, mode) {
+    const limit = mode === "demo" ? M.DEMO_LIMIT : M.LIMIT;
+    for (const option of select.options) {
+      const minutes = Math.round(limit / (M.SCALE * Number(option.value)));
+      const speed = Number(option.value) === .5 ? "½" : option.value;
+      const duration = minutes % 60 ? tr("minutes", minutes) : tr("hours", minutes / 60);
+      const label = speed + "× · " + duration;
+      if (option.textContent !== label) option.textContent = label;
+    }
+  }
+
   function localizePage() {
     const language = getLanguage();
     document.documentElement.lang = language;
     $("language").value = language;
-    const speedLabels = [
-      "½× · " + tr("hours", 4), "1× · " + tr("hours", 2),
-      "2× · " + tr("hours", 1), "4× · " + tr("minutes", 30)
-    ];
-    for (const id of ["speed", "live-speed"]) {
-      for (const [i, option] of [...$(id).options].entries()) option.textContent = speedLabels[i];
-    }
+    labelSpeeds($("speed"), $("game-mode").value);
+    labelSpeeds($("live-speed"), room?.mode);
     for (const option of $("replay-speed").options) option.textContent = tr("minutes", option.value);
     for (const node of document.querySelectorAll("[data-text]")) node.textContent = tr(node.dataset.text);
     for (const node of document.querySelectorAll("[data-i18n-label]")) node.setAttribute("aria-label", tr(node.dataset.i18nLabel));

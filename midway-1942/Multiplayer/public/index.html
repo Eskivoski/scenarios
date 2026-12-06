@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title data-text="pageTitle">Midway · Full scenario · Midway 014</title>
+<title data-text="pageTitle">Midway · Midway · IC 004</title>
 <style>
 :root{--bg:#10191e;--panel:#162329;--ocean:#c9e0ed;--map-ink:#37525c;--border:#30434a;--text:#ecf2ed;--muted:#a4b9b9;--teal:#8edfc8;--gold:#f3c381;--red:#ffb1a4;--us:#10417b;--jp:#216340;--land:#87622f;--us-panel:#87c2ff;--jp-panel:#9bd5a8;--selection:#111820;--panel-selection:#f4f8f5;font-family:"Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--bg)}
 *{box-sizing:border-box}body{margin:0}button,select{font:inherit}button{border:1px solid var(--border);border-radius:5px;background:#203238;color:var(--text);padding:.48rem .66rem;cursor:pointer}button:hover:not(:disabled),select:hover{border-color:var(--teal)}button:focus-visible,select:focus-visible,canvas:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}button:disabled{opacity:.42;cursor:default}button.active,button[aria-pressed=true]{border-color:var(--teal);color:var(--teal);background:#223e41}.primary{color:#102420;background:var(--teal);border-color:var(--teal);font-weight:730}.primary:hover:not(:disabled){background:#b0f1df}select{background:#203238;color:var(--text);border:1px solid var(--border);border-radius:5px;padding:.4rem}
@@ -191,14 +191,14 @@ canvas.placing-note{cursor:crosshair}
 </head>
 <body>
 <header id="game-header" hidden>
-  <div><h1 data-text="headingTitle">Midway</h1><p class="kicker" id="room-edition" data-text="edition">Full scenario · Midway 014</p></div>
+  <div><h1 data-text="headingTitle">Midway</h1><p class="kicker" id="room-edition" data-text="edition">Midway · IC 004</p></div>
   <div class="toolbar">
     <span id="clock" class="clock" aria-label="Simulation time" data-i18n-label="gameTime">04:30</span>
     <button id="pause" type="button" disabled data-text="pause">Pause</button>
     <span data-text="speed">Speed</span>
     <span id="room-speed"></span>
     <select id="live-speed" data-i18n-label="speed" hidden aria-label="Speed">
-      <option value=".5">½× · 4 h</option><option value="1" selected>1× · 2 h</option><option value="2">2× · 1 h</option><option value="4">4× · 30 min</option>
+      <option value=".5">½× · 280 min</option><option value="1" selected>1× · 140 min</option><option value="2">2× · 70 min</option><option value="4">4× · 35 min</option>
     </select>
     <button id="open-controls" type="button" aria-haspopup="dialog" data-text="controls">Controls</button>
     <button id="open-help" type="button" aria-haspopup="dialog" data-text="help">Help</button>
@@ -213,20 +213,22 @@ canvas.placing-note{cursor:crosshair}
 </header>
 <section id="online-lobby" class="box online-lobby">
   <h1>Midway</h1>
-  <p data-text="edition">Full scenario · Midway 014</p>
+  <p data-text="edition">Midway · IC 004</p>
   <p id="lobby-status" class="small" role="status"></p>
   <form id="new-room" class="controls" hidden>
     <label for="game-mode" data-text="chooseMode">Mode</label>
     <select id="game-mode">
       <option value="ai" data-text="modeAi">Against the AI</option>
       <option value="pvp" data-text="modePvp">Two players</option>
+      <option value="demo" data-text="modeDemo">Demo</option>
     </select>
     <label for="side" data-text="side">Side</label> <select id="side" aria-label="Side" data-i18n-label="side"><option value="us" data-text="us">United States</option><option value="jp" data-text="jp">Japan</option></select>
     <label for="speed" data-text="speed">Speed</label> <select id="speed">
-      <option value=".5">½× · 4 h</option><option value="1" selected>1× · 2 h</option><option value="2">2× · 1 h</option><option value="4">4× · 30 min</option>
+      <option value=".5">½× · 280 min</option><option value="1" selected>1× · 140 min</option><option value="2">2× · 70 min</option><option value="4">4× · 35 min</option>
     </select>
     <button type="submit" class="primary" data-text="onlineCreate">Create game</button>
   </form>
+  <p id="mode-hint" class="small" data-text="modeDemoHelp" hidden></p>
   <a id="home-link" href="/" data-text="onlineHome" hidden>Back to home</a>
 </section>
 <main id="game-area" hidden>
@@ -269,7 +271,7 @@ canvas.placing-note{cursor:crosshair}
 </aside>
 <section class="map-area" aria-label="Operations map" data-i18n-label="operationsMap">
   <div class="map-shell">
-    <div class="map-head"><span id="map-mode" data-text="mapInitial">Choose your starting position</span><span class="small" data-text="distanceUnits">Distances in nautical miles</span><button id="zoom-reset" type="button" data-text="resetZoom">Reset zoom</button></div>
+    <div class="map-head"><span id="map-mode" data-text="mapInitial">Choose your starting position</span><span class="small" data-text="distanceUnits">Distances in nautical miles</span><button id="zoom-out" type="button" aria-label="Zoom out" data-i18n-label="zoomOut">−</button><button id="zoom-in" type="button" aria-label="Zoom in" data-i18n-label="zoomIn">+</button><button id="zoom-reset" type="button" data-text="resetZoom">Reset zoom</button></div>
     <div class="chart-body">
       <div class="map-viewport"><canvas id="map" width="900" height="497" role="img" aria-label="Operations map. Select units in the Units panel. Sightings appear in the Contacts panel." data-i18n-label="mapAria"></canvas>
         <form id="note-editor" class="note-editor" hidden>
@@ -414,6 +416,7 @@ canvas.placing-note{cursor:crosshair}
 
 
 <script src="/text.js"></script>
+<script src="/interface.js"></script>
 <script src="/engine.js"></script>
 <script src="/game.js"></script>
 </body>

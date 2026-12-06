@@ -1,18 +1,15 @@
 "use strict";
 
-// The original 014 computer opponent, run with the shared rules engine on the server.
-module.exports = function createComputer(rules) {
-  const {
-    LIMIT, RESERVE, TYPES, INTERCEPT, LAUNCH, advanceBase, assignedHome, canFollow, clamp, compatibleLandingBase,
-    distance, facility, hasLandingSpace, holdingStrike, inCombat, known, landingPlan, launchCanReach, lead, log,
-    navalReference, order, other, pendingStrike, reachable, retargetWave, returnWave, routeRisk, sectorPoint,
-    setCourse, targetElement, validOrder, visualScouts, waveGroups, waveReturnGroups
-  } = rules;
-
+module.exports = ({
+  timeLimit, RESERVE, TYPES, INTERCEPT, LAUNCH, advanceBase, assignedHome, canFollow, clamp, compatibleLandingBase,
+  distance, facility, hasLandingSpace, holdingStrike, inCombat, known, landingPlan, launchCanReach, lead, log,
+  navalReference, order, other, pendingStrike, reachable, retargetWave, returnWave, routeRisk, sectorPoint,
+  setCourse, targetElement, validOrder, visualScouts, waveGroups, waveReturnGroups
+}) => {
   function strikeRecoveryFits(s, g, e, target, outboundTime) {
     const arrival = s.time + outboundTime;
     const reserve = e.fuel - outboundTime - RESERVE;
-    if (arrival >= LIMIT || reserve <= 0) return false;
+    if (arrival >= timeLimit(s) || reserve <= 0) return false;
     return Object.values(s.bases).some(b => {
       if (!compatibleLandingBase(s, g, b) || !hasLandingSpace(s, b, e)) return false;
       const base = { ...b, route: b.route.slice() };
@@ -101,9 +98,9 @@ module.exports = function createComputer(rules) {
       if (!b.island && !b.route.length) {
         b.legNumber = (b.legNumber || 0) + 1;
         const outer = b.legNumber % 2 === 0;
-        const lane = clamp(b.stationLane + (outer ? -.10 : .10), .02, .98);
+        const lane = clamp((b.stationLane ?? .5) + (outer ? -.10 : .10), .02, .98);
         const closing = side === "jp" && (naval.length || s.time > 75);
-        const radius = (closing ? (outer ? 48 : 28) : (outer ? 108 : 77)) - (b.kind === "cruiser" ? 9 : 0);
+        const radius = (closing ? (outer ? 48 : 28) : (outer && !s.demo ? 108 : 77)) - (b.kind === "cruiser" ? 9 : 0);
         const goal = sectorPoint(side, lane, radius);
         if (!routeRisk(s, [{ ...b, route: [goal] }]).length) setCourse(s, b, [goal]);
       }
@@ -114,7 +111,7 @@ module.exports = function createComputer(rules) {
         const aim = g.type === "pby" && !g.opening && !g.searchSorties ? sectorPoint("jp", .5, 112) : sectorPoint(other(side), fraction, g.searchSorties % 2 ? 82 : 108);
         const reserve = side === "us" && !b.island && index > 0 && s.time < 60 &&
           scoutingGroups.filter(unit => unit.state === "air").length >= 2;
-        if (available(g) && !reserve && s.time < LIMIT - 30) {
+        if (available(g) && !reserve && s.time < timeLimit(s) - 30) {
           const sweep = sectorPoint(other(side), clamp(fraction + (fraction < .5 ? .17 : -.17), 0, 1), 70);
           order(s, side, [g.id], { kind: "search", route: [aim, sweep] });
           g.searchSorties++;
@@ -189,8 +186,8 @@ module.exports = function createComputer(rules) {
           return validOrder(s, g, { kind: "attack", target: c.id }) &&
             (g.state === "air" ? g.elements.some(e => !e.returning && e.status === "air" &&
               (distance(e.pos, c.pos) + miles) * 60 / type.speed + RESERVE < e.fuel &&
-              s.time + distance(e.pos, c.pos) * 60 / type.speed < LIMIT) :
-              miles * 120 / type.speed + RESERVE < type.fuel && s.time + miles * 60 / type.speed + LAUNCH < LIMIT);
+              s.time + distance(e.pos, c.pos) * 60 / type.speed < timeLimit(s)) :
+              miles * 120 / type.speed + RESERVE < type.fuel && s.time + miles * 60 / type.speed + LAUNCH < timeLimit(s));
         }).slice(0, c.id === "midway" ? remainingMidwayRaid : 4);
         return { target: c.id, miles, viable };
       });

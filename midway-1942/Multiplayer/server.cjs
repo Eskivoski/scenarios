@@ -24,10 +24,11 @@ const epoch = randomBytes(12).toString("hex");
 const hash = value => createHash("sha256").update(value).digest("hex");
 const speeds = [.5, 1, 2, 4];
 const sides = ["us", "jp"];
-const modes = ["ai", "pvp"];
+const modes = ["ai", "pvp", "demo"];
 const assets = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
-  ...["text", "engine", "game"].map(name => ["/" + name + ".js", [name + ".js", "text/javascript; charset=utf-8"]])
+  ["/demo", ["index.html", "text/html; charset=utf-8"]],
+  ...["text", "interface", "engine", "game"].map(name => ["/" + name + ".js", [name + ".js", "text/javascript; charset=utf-8"]])
 ]);
 
 const isRecord = value => Boolean(value && Object.getPrototypeOf(value) === Object.prototype);
@@ -120,7 +121,7 @@ function visibleState(room, side) {
         target: target(g.order.target) },
       elements: g.elements.map(e => ({
         ...fields(e, ["id", "group", "status", "pos", "heading", "count", "fuel", "kind", "route", "returning",
-          "last", "landing", "recoveryBase", "orbitSince", "escortPackage", "deniedLanding", "posOrder", "routeEnd"]),
+          "last", "landing", "recoveryBase", "orbitSince", "escortPackage", "deniedLanding", "posOrder", "routeEnd", "noBaseReported"]),
         engagement: Boolean(e.engagement),
         opponents: e.engagement ? (e.engagement.a === e ? [e.engagement.d, e.engagement.escort] : [e.engagement.a])
           .map(opponent => opponent && target(opponent.id)).filter(Boolean) : undefined,
@@ -173,13 +174,13 @@ function seat(secret) {
 }
 function create(side, speed, mode) {
   const hostKey = token();
-  const computerSide = mode === "ai" ? M.other(side) : null;
+  const computerSide = mode !== "pvp" ? M.other(side) : null;
   const invitation = computerSide ? null : token();
   const room = {
     id: randomBytes(12).toString("hex"), hostSide: side, secret: token(), invitation, mode,
     seats: { [side]: seat(hostKey) }, ready: { us: false, jp: false },
     pauseVote: null, paused: false, pauseReason: null, speed, version: 0, clock: 0, activeAt: Date.now(),
-    seen: { [side]: Date.now() }, history: [], state: M.create({ human: side, computerSide })
+    seen: { [side]: Date.now() }, history: [], state: M.create({ human: side, computerSide, demo: mode === "demo" })
   };
   persist(room);
   rooms.set(room.id, room);
@@ -190,7 +191,7 @@ function snapshot(room, side) {
   return {
     game: visibleState(room, side), mode: room.mode, epoch, version: room.version,
     revision: room.seats[side].revision, ready: room.ready,
-    joined: room.mode === "ai" || Boolean(room.seats[M.other(side)]), rivalConnected: isPresent(room, M.other(side)),
+    joined: room.mode !== "pvp" || Boolean(room.seats[M.other(side)]), rivalConnected: isPresent(room, M.other(side)),
     paused: room.paused, pauseReason: room.pauseReason, pauseVote: room.pauseVote,
     chat: room.chat ?? [],
     speed: room.speed, invite: side === room.hostSide ? room.invitation : null
@@ -202,20 +203,20 @@ function action(room, side, cmd) {
   if (!cmd || typeof cmd.kind !== "string") return false;
   if (cmd.kind === "ready" && s.phase === "setup") {
     room.ready[side] = !room.ready[side];
-    if (room.mode === "ai" || sides.every(team => room.seats[team] && room.ready[team])) {
+    if (room.mode !== "pvp" || sides.every(team => room.seats[team] && room.ready[team])) {
       M.start(s);
       room.clock = 0;
       capture(room);
     }
     return true;
   }
-  if (cmd.kind === "speed" && room.mode === "ai" && s.phase !== "end" && speeds.includes(cmd.speed)) {
+  if (cmd.kind === "speed" && room.mode !== "pvp" && s.phase !== "end" && speeds.includes(cmd.speed)) {
     room.speed = cmd.speed;
     return true;
   }
   if (cmd.kind === "pause" && s.phase === "play") {
     if (cmd.paused !== room.paused || !isPresent(room, M.other(side))) return false;
-    if (room.mode === "ai") {
+    if (room.mode !== "pvp") {
       room.paused = !room.paused;
       room.pauseReason = room.paused ? "manual" : null;
       room.clock = 0;
