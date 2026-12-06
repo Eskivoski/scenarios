@@ -45,11 +45,11 @@ The exact folder slugs are stable IDs. Add scenarios here instead of creating a 
 | Scenario | Current status |
 | --- | --- |
 | Midway | Demo, single-player and multiplayer source builds are consolidated here. |
-| Desert War | Prototype source repository and design work are paused. |
-| The Ardennes | Design and map work are paused. |
-| Battle of Britain | Planned. |
-| Operation Barbarossa (Moscow) | Planned. |
-| Operation Market Garden | Planned. |
+| Desert War | The GitHub repository contained only a scaffold; the playable prototype remains outside GitHub. Work is paused. |
+| The Ardennes | The GitHub repository contained only a scaffold; design and map material still needs to be added. |
+| Battle of Britain | Planned; the GitHub repository contained only a scaffold. |
+| Operation Barbarossa (Moscow) | Planned; the GitHub repository contained only a scaffold. |
+| Operation Market Garden | Planned; the GitHub repository contained only a scaffold. |
 | Dardanelles | In the scenario catalogue; design and implementation are pending. |
 
 Coral Sea is excluded from the active catalogue because it was dropped from the lineup.
