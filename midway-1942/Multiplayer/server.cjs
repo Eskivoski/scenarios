@@ -2,6 +2,7 @@
 const http = require("node:http");
 const { randomBytes, createHmac, createHash } = require("node:crypto");
 const fs = require("node:fs");
+const { isIP, SocketAddress } = require("node:net");
 const path = require("node:path");
 const v8 = require("node:v8");
 const { performance } = require("node:perf_hooks");
@@ -12,6 +13,8 @@ const origin = process.env.PUBLIC_ORIGIN ? new URL(process.env.PUBLIC_ORIGIN).or
 const secure = origin?.startsWith("https://") ?? false;
 const basePath = process.env.PUBLIC_BASE_PATH || "";
 if (basePath && !/^(?:\/[a-zA-Z0-9_-]+)+$/.test(basePath)) throw new Error("Invalid PUBLIC_BASE_PATH");
+const proxyIp = canonicalIp(process.env.TRUSTED_PROXY_IP || "");
+if (process.env.TRUSTED_PROXY_IP && !proxyIp) throw new Error("Invalid TRUSTED_PROXY_IP");
 const port = Number(process.env.PORT || 8080);
 const host = process.env.HOST || "127.0.0.1";
 const lifetime = 7 * 24 * 3600_000;
@@ -35,6 +38,20 @@ const assets = new Map([
 ]);
 
 const isRecord = value => Boolean(value && Object.getPrototypeOf(value) === Object.prototype);
+
+function canonicalIp(address) {
+  if (typeof address !== "string") return undefined;
+  const version = isIP(address);
+  if (!version) return undefined;
+  const { address: normalized } = new SocketAddress({ address, family: version === 4 ? "ipv4" : "ipv6" });
+  return normalized.startsWith("::ffff:") ? normalized.slice(7) : normalized;
+}
+
+function clientIp(req) {
+  const peer = canonicalIp(req.socket.remoteAddress);
+  // Only the configured reverse proxy may supply the client IP header.
+  return proxyIp && peer === proxyIp ? canonicalIp(req.headers["x-midway-client-ip"]) ?? peer : peer;
+}
 
 function hasSavedGameState(state) {
   return isRecord(state) && ["setup", "play", "end"].includes(state.phase) && Number.isFinite(state.time) &&
@@ -345,7 +362,7 @@ async function dispatch(req, res) {
     const input = await body(req);
     const mode = input?.mode ?? "pvp";
     if (!modes.includes(mode) || !sides.includes(input?.side) || !speeds.includes(input?.speed)) return json(res, 400, { error: "invalid" });
-    const ip = req.socket.remoteAddress;
+    const ip = clientIp(req);
     const now = Date.now();
     const throttle = creation.get(ip);
     if (rooms.size >= 50 || (throttle && now - throttle.since < 60_000 && throttle.count >= 6))
