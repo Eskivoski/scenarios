@@ -63,6 +63,22 @@ midway.example.com {
 
 Run it under the VPS service manager with the same working directory, origin, and data directory across restarts. The website's demo link can point to `https://midway.example.com/demo`. The app uses room seats to resume games. Website profiles and per-profile demo allowances belong to the website integration.
 
+### Keep the room creation quota per client
+
+When a reverse proxy connects to Midway, set `TRUSTED_PROXY_IP` to that proxy's exact socket IP.
+Keep the backend reachable only from the proxy. The proxy must overwrite the
+`X-Midway-Client-IP` request header with the address of the connection it accepted.
+For a directly exposed Apache reverse proxy on the same host, set `TRUSTED_PROXY_IP=127.0.0.1`
+and add this inside the Midway virtual host:
+
+```apache
+RequestHeader set X-Midway-Client-IP "expr=%{CONN_REMOTE_ADDR}"
+```
+
+With the Caddy example above, put `header_up X-Midway-Client-IP {remote_host}`
+inside the `reverse_proxy` block. Leave `TRUSTED_PROXY_IP` unset for a standalone
+server. Missing, invalid or untrusted header values fall back to the socket address.
+
 ### Serve the app under a path
 
 Set `PUBLIC_BASE_PATH` to mount the app below a path instead of at the root of a host, so several scenarios can share one domain or a catalogue site can host the game:
