@@ -2295,7 +2295,16 @@
     if (!roomId) return;
     const invite = new URLSearchParams(location.hash.slice(1)).get("invite");
     try {
-      const result = invite ? await request(api + "/entrar", { invite }) : await request(api + "/estado");
+      let result = await request(api + "/estado");
+      if (result.status === 401) {
+        for (const previous of MidwayPreviousBasePaths) {
+          const migration = await request(previous + "/api/partida/" + roomId + "/migrar", {}).catch(() => null);
+          if (!migration?.ok) continue;
+          result = await request(api + "/estado");
+          if (result.status !== 401) break;
+        }
+        if (result.status === 401 && invite) result = await request(api + "/entrar", { invite });
+      }
       if (result.ok) {
         if (invite) window.history.replaceState(null, "", location.pathname);
         connected = true;

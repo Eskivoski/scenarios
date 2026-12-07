@@ -96,3 +96,29 @@ example.com {
 ```
 
 Leave it unset to serve at the root, which keeps the previous layout. `PUBLIC_ORIGIN` stays the origin only (scheme and host, no path).
+
+### Move existing rooms to a new base path
+
+Keep the same public origin and `DATA_DIR`. Set `PREVIOUS_BASE_PATHS` to the comma-separated
+list of paths previously used by this Midway instance, using `/` for the old root. Forward the
+old room links and the migration endpoint as well as the new prefix. For a move from
+`/` and `/juego` to `/proyectos/midway`, use the following configuration:
+
+```bash
+PUBLIC_BASE_PATH=/proyectos/midway PREVIOUS_BASE_PATHS=/,/juego
+```
+
+```caddyfile
+example.com {
+    @midway path /proyectos/midway /proyectos/midway/*
+    @oldMidway path_regexp ^(/juego)?/(partida/[a-f0-9]{24}|api/partida/[a-f0-9]{24}/migrar)$
+    reverse_proxy @midway 127.0.0.1:8081
+    reverse_proxy @oldMidway 127.0.0.1:8081
+}
+```
+
+In the original browser profile, a saved room opens from either link. The server verifies the
+existing seat and sets a room-scoped cookie for the new path. Keep the old paths routed for
+at least seven days after the switch, or longer if old bookmarks and invitation links should
+continue to work. A different hostname or an expired or cleared seat cookie requires a valid
+invitation when one is available.
