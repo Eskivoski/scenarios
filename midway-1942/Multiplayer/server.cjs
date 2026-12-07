@@ -10,6 +10,8 @@ const { engine: M, clientScript } = require("./simulation.cjs");
 const dataDir = path.resolve(process.env.DATA_DIR || "./data-014");
 const origin = process.env.PUBLIC_ORIGIN ? new URL(process.env.PUBLIC_ORIGIN).origin : null;
 const secure = origin?.startsWith("https://") ?? false;
+const basePath = process.env.PUBLIC_BASE_PATH || "";
+if (basePath && !/^(?:\/[a-zA-Z0-9_-]+)+$/.test(basePath)) throw new Error("Invalid PUBLIC_BASE_PATH");
 const port = Number(process.env.PORT || 8080);
 const host = process.env.HOST || "127.0.0.1";
 const lifetime = 7 * 24 * 3600_000;
@@ -283,7 +285,7 @@ function validId(id) {
   return typeof id === "string" && /^[a-z0-9-]{1,80}$/.test(id) && !["constructor", "prototype"].includes(id);
 }
 function cookie(room, key) {
-  return "midway_seat=" + key + "; Path=/api/partida/" + room.id +
+  return "midway_seat=" + key + "; Path=" + basePath + "/api/partida/" + room.id +
     "; HttpOnly; SameSite=Strict; Max-Age=604800" + (secure ? "; Secure" : "");
 }
 function player(req, room) {
@@ -321,15 +323,23 @@ async function dispatch(req, res) {
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
   const url = new URL(req.url, "http://localhost");
-  const { pathname } = url;
+  if (basePath && url.pathname === basePath && req.method === "GET") {
+    res.writeHead(308, { Location: basePath + "/" + url.search });
+    return res.end();
+  }
+  if (!url.pathname.startsWith(basePath + "/")) return json(res, 404, { error: "missing" });
+  const pathname = url.pathname.slice(basePath.length);
   if (req.method === "GET" && pathname === "/midway-configuration.js") {
     res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
-    return res.end(clientScript);
+    return res.end("const MidwayBasePath = " + JSON.stringify(basePath) + ";\n" + clientScript);
   }
   const asset = assets.get(/^\/partida\/[a-f0-9]{24}$/.test(pathname) ? "/" : pathname);
   if (req.method === "GET" && asset) {
     res.writeHead(200, { "Content-Type": asset[1] });
-    return res.end(fs.readFileSync(path.join(__dirname, "public", asset[0])));
+    const file = path.join(__dirname, "public", asset[0]);
+    return res.end(asset[0] === "index.html"
+      ? fs.readFileSync(file, "utf8").replaceAll("{{MIDWAY_BASE_PATH}}", basePath)
+      : fs.readFileSync(file));
   }
   if (req.method === "POST" && pathname === "/api/partidas") {
     const input = await body(req);

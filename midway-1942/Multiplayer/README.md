@@ -62,3 +62,21 @@ midway.example.com {
 ```
 
 Run it under the VPS service manager with the same working directory, origin, and data directory across restarts. The website's demo link can point to `https://midway.example.com/demo`. The app uses room seats to resume games. Website profiles and per-profile demo allowances belong to the website integration.
+
+### Serve the app under a path
+
+Set `PUBLIC_BASE_PATH` to mount the app below a path instead of at the root of a host, so several scenarios can share one domain or a catalogue site can host the game:
+
+```bash
+PUBLIC_BASE_PATH=/proyectos/midway DATA_DIR=/var/lib/midway PORT=8081 node server.cjs
+```
+
+The value must be one or more `/segment` parts, each made of letters, digits, `_` or `-`, without a trailing slash; anything else stops the server at startup. Every route, asset, session cookie and internal link then lives under that prefix (`/proyectos/midway/`, `/proyectos/midway/demo`, `/proyectos/midway/api/partidas`), and the proxy must forward the prefix unchanged:
+
+```caddyfile
+example.com {
+    reverse_proxy /juego/* 127.0.0.1:8081
+}
+```
+
+Leave it unset to serve at the root, which keeps the previous layout. `PUBLIC_ORIGIN` stays the origin only (scheme and host, no path).
