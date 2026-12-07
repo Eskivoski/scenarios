@@ -3,6 +3,8 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const { spawn } = require("node:child_process");
+const { once } = require("node:events");
+const { randomUUID } = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -10,9 +12,9 @@ const path = require("node:path");
 const BASE = "/proyectos/midway";
 
 function startServer(extraEnv = {}) {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "midway-base-path-"));
+  const dataDir = extraEnv.DATA_DIR ?? fs.mkdtempSync(path.join(os.tmpdir(), "midway-base-path-"));
   const child = spawn(process.execPath, [path.join(__dirname, "..", "server.cjs")], {
-    env: { ...process.env, HOST: "127.0.0.1", PORT: "0", DATA_DIR: dataDir, ...extraEnv },
+    env: { ...process.env, HOST: "127.0.0.1", PORT: "0", DATA_DIR: dataDir, PREVIOUS_BASE_PATHS: "", ...extraEnv },
     stdio: ["ignore", "pipe", "pipe"]
   });
   return new Promise((resolve, reject) => {
@@ -122,6 +124,88 @@ test("rejects a malformed PUBLIC_BASE_PATH", async () => {
   fs.rmSync(dataDir, { recursive: true, force: true });
   assert.notEqual(code, 0);
 });
+
+function post(url, data, cookie) {
+  const headers = { "Content-Type": "application/json", "X-Midway": "1" };
+  if (cookie) headers.Cookie = cookie;
+  return fetch(url, { method: "POST", headers, body: JSON.stringify(data) });
+}
+
+for (const [oldBase, newBase] of [["", BASE], [BASE, "/midway"], [BASE, ""]]) {
+  test(`reopens saved seats after moving from ${oldBase || "/"} to ${newBase || "/"}`, async t => {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "midway-move-"));
+    let server;
+    async function stop() {
+      if (!server || server.child.exitCode !== null || server.child.signalCode !== null) return;
+      const closed = once(server.child, "close");
+      server.child.kill();
+      await closed;
+    }
+    t.after(async () => {
+      await stop();
+      fs.rmSync(dataDir, { recursive: true, force: true });
+    });
+
+    server = await startServer({ DATA_DIR: dataDir, PUBLIC_BASE_PATH: oldBase });
+    const seats = [];
+    for (const mode of ["demo", "ai", "pvp"]) {
+      const created = await post(server.origin + oldBase + "/api/partidas", { mode, side: "us", speed: 1 });
+      assert.equal(created.status, 201);
+      const { id } = await created.json();
+      const hostCookie = created.headers.get("set-cookie").split(";")[0];
+      seats.push({ id, mode, side: "us", cookie: hostCookie });
+      const roomApi = server.origin + oldBase + "/api/partida/" + id;
+      const host = await (await fetch(roomApi + "/estado", { headers: { Cookie: hostCookie } })).json();
+      let guest, guestCookie;
+      if (mode === "pvp") {
+        const joined = await post(roomApi + "/entrar", { invite: host.invite });
+        assert.equal(joined.status, 200);
+        guestCookie = joined.headers.get("set-cookie").split(";")[0];
+        guest = await joined.json();
+        seats.push({ id, mode, side: "jp", cookie: guestCookie });
+      }
+      const start = (entry, cookie) => post(roomApi + "/orden", {
+        cmd: { kind: "ready" }, epoch: entry.epoch, revision: entry.revision, id: randomUUID()
+      }, cookie);
+      const started = await start(host, hostCookie);
+      assert.equal(started.status, 200);
+      const running = guest ? await start(guest, guestCookie) : started;
+      assert.equal(running.status, 200);
+      assert.equal((await running.json()).game.phase, "play");
+    }
+    await stop();
+    server = await startServer({
+      DATA_DIR: dataDir,
+      PUBLIC_BASE_PATH: newBase,
+      PREVIOUS_BASE_PATHS: oldBase || "/"
+    });
+    for (const { id, mode, side, cookie } of seats) {
+      const bookmark = "/partida/" + id + "?from=bookmark";
+      const redirect = await fetch(server.origin + oldBase + bookmark, { redirect: "manual" });
+      assert.equal(redirect.status, 307);
+      assert.equal(redirect.headers.get("location"), newBase + bookmark);
+      assert.equal((await fetch(server.origin + newBase + bookmark)).status, 200);
+      const api = "/api/partida/" + id;
+      const state = server.origin + newBase + api + "/estado";
+      const migration = server.origin + oldBase + api + "/migrar";
+      assert.equal((await fetch(state)).status, 401);
+      assert.equal((await post(migration, {})).status, 401);
+      assert.equal((await post(server.origin + "/unconfigured" + api + "/migrar", {}, cookie)).status, 404);
+      const migrated = await post(migration, {}, cookie);
+      assert.equal(migrated.status, 200);
+      const [movedCookie, cookiePath] = migrated.headers.get("set-cookie").split("; ");
+      assert.equal(movedCookie, cookie);
+      assert.equal(cookiePath, "Path=" + newBase + api);
+      assert.match(migrated.headers.get("set-cookie"), /HttpOnly; SameSite=Strict/);
+      const resumed = await fetch(state, { headers: { Cookie: movedCookie } });
+      assert.equal(resumed.status, 200);
+      const snapshot = await resumed.json();
+      assert.equal(snapshot.mode, mode);
+      assert.equal(snapshot.game.human, side);
+      assert.equal(snapshot.game.phase, "play");
+    }
+  });
+}
 
 function createRoom(server, address) {
   return fetch(server.origin + "/api/partidas", {

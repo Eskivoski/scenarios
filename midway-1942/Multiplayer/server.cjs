@@ -11,8 +11,16 @@ const { engine: M, clientScript } = require("./simulation.cjs");
 const dataDir = path.resolve(process.env.DATA_DIR || "./data-014");
 const origin = process.env.PUBLIC_ORIGIN ? new URL(process.env.PUBLIC_ORIGIN).origin : null;
 const secure = origin?.startsWith("https://") ?? false;
+const basePathPattern = /^(?:\/[a-zA-Z0-9_-]+)+$/;
 const basePath = process.env.PUBLIC_BASE_PATH || "";
-if (basePath && !/^(?:\/[a-zA-Z0-9_-]+)+$/.test(basePath)) throw new Error("Invalid PUBLIC_BASE_PATH");
+if (basePath && !basePathPattern.test(basePath)) throw new Error("Invalid PUBLIC_BASE_PATH");
+const previousBases = process.env.PREVIOUS_BASE_PATHS ? process.env.PREVIOUS_BASE_PATHS.split(",") : [];
+const previousBasePaths = [...new Set(previousBases.map(entry => {
+  const previous = entry.trim();
+  if (previous === "/") return "";
+  if (!basePathPattern.test(previous)) throw new Error("Invalid PREVIOUS_BASE_PATHS");
+  return previous;
+}))].filter(value => value !== basePath);
 const proxyIp = canonicalIp(process.env.TRUSTED_PROXY_IP || "");
 if (process.env.TRUSTED_PROXY_IP && !proxyIp) throw new Error("Invalid TRUSTED_PROXY_IP");
 const port = Number(process.env.PORT || 8080);
@@ -305,11 +313,12 @@ function cookie(room, key) {
   return "midway_seat=" + key + "; Path=" + basePath + "/api/partida/" + room.id +
     "; HttpOnly; SameSite=Strict; Max-Age=604800" + (secure ? "; Secure" : "");
 }
-function player(req, room) {
+function playerSeat(req, room) {
   const key = req.headers.cookie?.match(/(?:^|;\s*)midway_seat=([a-f0-9]{48})(?:;|$)/)?.[1];
   if (!key) return undefined;
   const hashed = hash(key);
-  return sides.find(side => room.seats[side]?.hash === hashed);
+  const side = sides.find(side => room.seats[side]?.hash === hashed);
+  return side ? { side, key } : undefined;
 }
 
 function json(res, status, payload, extra = {}) {
@@ -340,6 +349,23 @@ async function dispatch(req, res) {
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
   const url = new URL(req.url, "http://localhost");
+  for (const previous of previousBasePaths) {
+    if (!url.pathname.startsWith(previous + "/")) continue;
+    const oldPath = url.pathname.slice(previous.length);
+    if (req.method === "GET" && /^\/partida\/[a-f0-9]{24}$/.test(oldPath)) {
+      res.writeHead(307, { Location: basePath + oldPath + url.search });
+      return res.end();
+    }
+    const migration = /^\/api\/partida\/([a-f0-9]{24})\/migrar$/.exec(oldPath);
+    if (req.method === "POST" && migration) {
+      await body(req);
+      const room = rooms.get(migration[1]);
+      if (!room) return json(res, 404, { error: "missing" });
+      const seat = playerSeat(req, room);
+      if (!seat) return json(res, 401, { error: "seat" });
+      return json(res, 200, { migrated: true }, { "Set-Cookie": cookie(room, seat.key) });
+    }
+  }
   if (basePath && url.pathname === basePath && req.method === "GET") {
     res.writeHead(308, { Location: basePath + "/" + url.search });
     return res.end();
@@ -348,7 +374,8 @@ async function dispatch(req, res) {
   const pathname = url.pathname.slice(basePath.length);
   if (req.method === "GET" && pathname === "/midway-configuration.js") {
     res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
-    return res.end("const MidwayBasePath = " + JSON.stringify(basePath) + ";\n" + clientScript);
+    return res.end("const MidwayBasePath = " + JSON.stringify(basePath) + ";\n" +
+      "const MidwayPreviousBasePaths = " + JSON.stringify(previousBasePaths) + ";\n" + clientScript);
   }
   const asset = assets.get(/^\/partida\/[a-f0-9]{24}$/.test(pathname) ? "/" : pathname);
   if (req.method === "GET" && asset) {
@@ -377,7 +404,7 @@ async function dispatch(req, res) {
   const room = match && rooms.get(match[1]);
   if (!room) return json(res, 404, { error: "missing" });
   const endpoint = match[2];
-  const side = player(req, room);
+  const side = playerSeat(req, room)?.side;
   if (endpoint === "entrar" && req.method === "POST") {
     const input = await body(req);
     if (side) {
