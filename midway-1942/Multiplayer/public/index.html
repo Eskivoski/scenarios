@@ -205,7 +205,7 @@ canvas.placing-note{cursor:crosshair}
     <select id="language" aria-label="Language" data-i18n-label="language">
       <option value="es">Español</option><option value="en" selected>English</option><option value="de">Deutsch</option><option value="zh-CN" lang="zh-CN">简体中文</option><option value="pt-BR" lang="pt-BR">Português do Brasil</option>
     </select>
-    <a class="new-game-link" href="/" data-text="newGame">New game</a>
+    <a class="new-game-link" href="{{MIDWAY_BASE_PATH}}/" data-text="newGame">New game</a>
     <button id="copy-invite" type="button" data-text="onlineCopy" hidden>Copy invitation</button>
     <input id="invite-url" type="url" readonly data-i18n-label="onlineInvite" hidden aria-label="Invitation link">
     <span id="room-status" class="small" role="status"></span>
@@ -229,7 +229,7 @@ canvas.placing-note{cursor:crosshair}
     <button type="submit" class="primary" data-text="onlineCreate">Create game</button>
   </form>
   <p id="mode-hint" class="small" data-text="modeDemoHelp" hidden></p>
-  <a id="home-link" href="/" data-text="onlineHome" hidden>Back to home</a>
+  <a id="home-link" href="{{MIDWAY_BASE_PATH}}/" data-text="onlineHome" hidden>Back to home</a>
 </section>
 <main id="game-area" hidden>
 <aside class="orders-pane" aria-label="Selected unit and orders" data-i18n-label="ordersPane">
@@ -415,13 +415,13 @@ canvas.placing-note{cursor:crosshair}
 
 
 
-<script src="/text.js"></script>
-<script src="/interface.js"></script>
-<script src="/midway-configuration.js"></script>
-<script src="/unit-art.js"></script>
-<script src="/flight-operations.js"></script>
-<script src="/aeronaval-engine.js"></script>
-<script src="/engine.js"></script>
-<script src="/game.js"></script>
+<script src="{{MIDWAY_BASE_PATH}}/text.js"></script>
+<script src="{{MIDWAY_BASE_PATH}}/interface.js"></script>
+<script src="{{MIDWAY_BASE_PATH}}/midway-configuration.js"></script>
+<script src="{{MIDWAY_BASE_PATH}}/unit-art.js"></script>
+<script src="{{MIDWAY_BASE_PATH}}/flight-operations.js"></script>
+<script src="{{MIDWAY_BASE_PATH}}/aeronaval-engine.js"></script>
+<script src="{{MIDWAY_BASE_PATH}}/engine.js"></script>
+<script src="{{MIDWAY_BASE_PATH}}/game.js"></script>
 </body>
 </html>

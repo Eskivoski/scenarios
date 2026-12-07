@@ -2172,8 +2172,8 @@
     chatToggle.focus();
   });
 
-  const roomId = /^\/partida\/([a-f0-9]{24})$/.exec(location.pathname)?.[1];
-  const api = "/api/partida/" + roomId;
+  const roomId = /^\/partida\/([a-f0-9]{24})$/.exec(location.pathname.slice(MidwayBasePath.length))?.[1];
+  const api = MidwayBasePath + "/api/partida/" + roomId;
   let room, replayData, replayLoading = false, busy = false, connected = false;
   let lobbyMessage = roomId ? "onlineConnecting" : null, roomError = null, copied = false;
 
@@ -2309,7 +2309,7 @@
     renderLobby();
   }
 
-  if (location.pathname === "/demo") $("game-mode").value = "demo";
+  if (location.pathname === MidwayBasePath + "/demo") $("game-mode").value = "demo";
   $("game-mode").addEventListener("change", () => {
     labelSpeeds($("speed"), $("game-mode").value);
     renderLobby();
@@ -2320,9 +2320,9 @@
     const button = event.currentTarget.querySelector("button");
     button.disabled = true;
     try {
-      const result = await request("/api/partidas", { mode: $("game-mode").value, side: $("side").value, speed: Number($("speed").value) });
+      const result = await request(MidwayBasePath + "/api/partidas", { mode: $("game-mode").value, side: $("side").value, speed: Number($("speed").value) });
       if (!result.ok) throw new Error();
-      location.assign("/partida/" + result.data.id);
+      location.assign(MidwayBasePath + "/partida/" + result.data.id);
     } catch {
       button.disabled = false;
       lobbyMessage = "onlineUnavailable";
