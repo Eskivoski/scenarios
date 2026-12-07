@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "aircraft": {
+    "ww2-pacific.zero": {
+      "defense": 0.18,
+      "fighter": 1.3
+    },
+    "ww2-pacific.wildcat": {
+      "defense": 0.28,
+      "fighter": 1.05
+    },
+    "ww2-pacific.val": {
+      "defense": 0.16,
+      "strike": 0.19,
+      "land": 0.23
+    },
+    "ww2-pacific.kate": {
+      "defense": 0.13,
+      "strike": 0.17,
+      "land": 0.18
+    },
+    "ww2-pacific.kate-scout": {
+      "defense": 0.13,
+      "strike": 0.17,
+      "land": 0.18
+    },
+    "ww2-pacific.sbd": {
+      "defense": 0.29,
+      "strike": 0.23,
+      "land": 0.2
+    },
+    "ww2-pacific.sbd-scout": {
+      "defense": 0.26,
+      "strike": 0.23
+    },
+    "ww2-pacific.tbd": {
+      "defense": 0.09,
+      "strike": 0.08
+    },
+    "ww2-pacific.pby": {
+      "defense": 0.07
+    },
+    "ww2-pacific.d4y": {
+      "defense": 0.12
+    },
+    "ww2-pacific.e13a": {
+      "defense": 0.1
+    },
+    "ww2-pacific.buffalo": {
+      "defense": 0.22,
+      "fighter": 0.75
+    },
+    "ww2-pacific.vindicator": {
+      "defense": 0.13,
+      "strike": 0.11
+    },
+    "ww2-pacific.avenger": {
+      "defense": 0.31,
+      "strike": 0.13
+    },
+    "ww2-pacific.marauder": {
+      "defense": 0.53,
+      "strike": 0.1
+    },
+    "ww2-pacific.fortress": {
+      "defense": 0.8,
+      "strike": 0.045
+    }
+  },
+  "surface": {
+    "initialHull": 100,
+    "initialDeck": 100,
+    "carrierCapacity": {
+      "akagi": 8,
+      "kaga": 9,
+      "soryu": 8,
+      "hiryu": 7,
+      "enterprise": 8,
+      "hornet": 8,
+      "yorktown": 8
+    },
+    "shipVisualRange": 6,
+    "cruiserVisualRange": 10,
+    "cruiserAA": {
+      "range": 4,
+      "firePerAircraft": 0.06,
+      "fixedFire": 0.2,
+      "escortRange": 8,
+      "escortFire": 0.32
+    },
+    "landBase": {
+      "initialInstallations": 180,
+      "damagePerHit": 5,
+      "runways": [
+        100,
+        100,
+        100
+      ],
+      "runwayDamage": [
+        7.5,
+        7.5,
+        5.625
+      ],
+      "runwayThreshold": 45,
+      "runwayRepairDelay": 12,
+      "runwayRepairRate": 0.65,
+      "runwayLaunchInterval": 3,
+      "legacySpeed": 25
+    }
+  },
+  "airCombat": {
+    "scoutInterceptionFactor": 0.3,
+    "scoutMatchups": {
+      "zero": { "pby": 0.5 }
+    }
+  }
+}

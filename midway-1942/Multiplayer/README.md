@@ -27,6 +27,24 @@ Run the simulation and recovery tests from this directory.
 node --test test/*.test.cjs
 ```
 
+### Unit content and balance
+
+The [deployment](deployment/units.json) defines ships, the base and aircraft groups. An entry
+with a demo position or count also appears in the demo. The [balance file](deployment/balance.json)
+defines combat coefficients, carrier capacity, starting hull and deck values and runway settings.
+Change those files and restart the server to apply scenario edits for the units in this release.
+The server runs the simulation with the full balance. The client gets the permitted unit data,
+artwork and preview rules for its map, orders and guide.
+The runtime keeps the existing group IDs and save format.
+
+The runtime copies are checked in so the scenario can still run from a single checkout. To update
+them, place `scenarios`, `eskivoski-games-core` and `eskivoski-games-library` in the same parent
+directory and run `node tools/sync-midway.cjs` from this directory after changing the
+[Library models and artwork](https://github.com/Eskivoski/eskivoski-games-library/tree/main/families/aeronaval/units),
+the [Core engine](https://github.com/Eskivoski/eskivoski-games-core/tree/main/engine/modules/aeronaval)
+or the list of Library models used in the scenario. Use `node tools/sync-midway.cjs --check`
+to verify the copies against their sources.
+
 ## Deploy on a VPS
 
 Serve the app at the root of an HTTPS domain or subdomain. Select a port that is free on the VPS and a persistent data directory writable by the service account.

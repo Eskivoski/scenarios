@@ -19,7 +19,12 @@ Keep shared simulation rules and the common interface in `eskivoski-games-core`.
 
 ## Migration status
 
-The Midway demo, single-player and multiplayer source builds have been copied into `midway-1942/` and kept intact as separate builds. They have not yet been refactored to load scenario data or shared packs. The archived [Midway repository](https://github.com/Eskivoski/Midway) remains as a rollback copy.
+The [Midway IC 004 server](midway-1942/Multiplayer/) runs the demo, full single-player and two-player modes.
+It loads [unit deployment](midway-1942/Multiplayer/deployment/units.json) and
+[balance](midway-1942/Multiplayer/deployment/balance.json), using reusable unit definitions from Library
+and simulation rules from Core. The standalone `Demo/` and `Single Player/` directories
+preserve the older builds. The archived [Midway repository](https://github.com/Eskivoski/Midway) remains
+as a rollback copy.
 
 The Desert War prototype is outside GitHub. The other scenario repositories contained scaffolds only and remain archived as rollback copies. Coral Sea is excluded from the active lineup. Dardanelles is included as a planned scenario.
 

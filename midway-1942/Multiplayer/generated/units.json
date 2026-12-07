@@ -1,0 +1,331 @@
+{
+  "ww2-pacific.akagi": {
+    "key": "akagi",
+    "kind": "carrier",
+    "label": "Akagi",
+    "speed": 25
+  },
+  "ww2-pacific.avenger": {
+    "key": "avenger",
+    "kind": "aircraft",
+    "label": "TBF Avenger",
+    "shortLabel": "Avenger",
+    "groupRole": "Torpederos",
+    "role": "Torpedero",
+    "speed": 120,
+    "sea": 8,
+    "air": 4,
+    "fuel": 215,
+    "service": 45,
+    "capabilities": {
+      "strike": true,
+      "shoreCarrierTransfer": true
+    }
+  },
+  "ww2-pacific.buffalo": {
+    "key": "buffalo",
+    "kind": "aircraft",
+    "label": "F2A Buffalo",
+    "shortLabel": "Buffalo",
+    "groupRole": "Cazas",
+    "role": "Caza",
+    "speed": 127,
+    "sea": 7,
+    "air": 4,
+    "fuel": 130,
+    "service": 27,
+    "capabilities": {
+      "fighter": true,
+      "shoreCarrierTransfer": true
+    }
+  },
+  "ww2-pacific.chikuma": {
+    "key": "chikuma",
+    "kind": "cruiser",
+    "label": "Chikuma",
+    "speed": 27
+  },
+  "ww2-pacific.d4y": {
+    "key": "d4y",
+    "kind": "aircraft",
+    "label": "D4Y1-C",
+    "shortLabel": "D4Y1-C",
+    "groupRole": "Exploración",
+    "role": "Explorador",
+    "speed": 155,
+    "sea": 12,
+    "air": 5,
+    "fuel": 225,
+    "service": 28,
+    "capabilities": {
+      "scout": true
+    }
+  },
+  "ww2-pacific.e13a": {
+    "key": "e13a",
+    "kind": "aircraft",
+    "label": "E13A Jake",
+    "shortLabel": "Jake",
+    "groupRole": "Exploración",
+    "role": "Hidroavión explorador",
+    "speed": 115,
+    "sea": 13,
+    "air": 5,
+    "fuel": 300,
+    "service": 35,
+    "capabilities": {
+      "scout": true,
+      "recovery": "floatplane"
+    }
+  },
+  "ww2-pacific.enterprise": {
+    "key": "enterprise",
+    "kind": "carrier",
+    "label": "Enterprise",
+    "speed": 25
+  },
+  "ww2-pacific.fortress": {
+    "key": "fortress",
+    "kind": "aircraft",
+    "label": "B-17 Flying Fortress",
+    "shortLabel": "B-17",
+    "groupRole": "Bombarderos",
+    "role": "Bombardeo horizontal",
+    "speed": 145,
+    "sea": 9,
+    "air": 5,
+    "fuel": 330,
+    "service": 55,
+    "capabilities": {
+      "strike": true,
+      "carrierOperations": false
+    }
+  },
+  "ww2-pacific.hiryu": {
+    "key": "hiryu",
+    "kind": "carrier",
+    "label": "Hiryū",
+    "speed": 25
+  },
+  "ww2-pacific.hornet": {
+    "key": "hornet",
+    "kind": "carrier",
+    "label": "Hornet",
+    "speed": 25
+  },
+  "ww2-pacific.kaga": {
+    "key": "kaga",
+    "kind": "carrier",
+    "label": "Kaga",
+    "speed": 25
+  },
+  "ww2-pacific.kate-scout": {
+    "key": "kateScout",
+    "kind": "aircraft",
+    "label": "B5N Kate",
+    "shortLabel": "Kate",
+    "groupRole": "Exploración",
+    "role": "Explorador",
+    "speed": 125,
+    "sea": 10,
+    "air": 5,
+    "fuel": 240,
+    "service": 25,
+    "capabilities": {
+      "scout": true,
+      "strike": true,
+      "land": true
+    }
+  },
+  "ww2-pacific.kate": {
+    "key": "kate",
+    "kind": "aircraft",
+    "label": "B5N Kate",
+    "shortLabel": "Kate",
+    "groupRole": "Bombardero torpedero",
+    "role": "Torpedero",
+    "speed": 115,
+    "sea": 8,
+    "air": 4,
+    "fuel": 210,
+    "service": 45,
+    "capabilities": {
+      "strike": true,
+      "land": true
+    }
+  },
+  "ww2-pacific.marauder": {
+    "key": "marauder",
+    "kind": "aircraft",
+    "label": "B-26 Marauder",
+    "shortLabel": "Marauder",
+    "groupRole": "Torpederos",
+    "role": "Torpedero",
+    "speed": 145,
+    "sea": 8,
+    "air": 5,
+    "fuel": 225,
+    "service": 50,
+    "capabilities": {
+      "strike": true,
+      "carrierOperations": false
+    }
+  },
+  "ww2-pacific.midway": {
+    "key": "midway",
+    "kind": "island",
+    "label": "Midway"
+  },
+  "ww2-pacific.pby": {
+    "key": "pby",
+    "kind": "aircraft",
+    "label": "PBY Catalina",
+    "shortLabel": "Catalina",
+    "groupRole": "Exploración",
+    "role": "Explorador",
+    "speed": 105,
+    "sea": 15,
+    "air": 6,
+    "fuel": 360,
+    "service": 35,
+    "capabilities": {
+      "scout": true
+    }
+  },
+  "ww2-pacific.sbd-scout": {
+    "key": "sbdScout",
+    "kind": "aircraft",
+    "label": "SBD Dauntless",
+    "shortLabel": "Dauntless",
+    "groupRole": "Exploración",
+    "role": "Explorador",
+    "speed": 125,
+    "sea": 10,
+    "air": 5,
+    "fuel": 210,
+    "service": 25,
+    "capabilities": {
+      "scout": true,
+      "strike": true
+    }
+  },
+  "ww2-pacific.sbd": {
+    "key": "sbd",
+    "kind": "aircraft",
+    "label": "SBD Dauntless",
+    "shortLabel": "Dauntless",
+    "groupRole": "Bombarderos",
+    "role": "Picado",
+    "speed": 120,
+    "sea": 8,
+    "air": 4,
+    "fuel": 180,
+    "service": 40,
+    "capabilities": {
+      "strike": true,
+      "land": true,
+      "shoreCarrierTransfer": true
+    }
+  },
+  "ww2-pacific.soryu": {
+    "key": "soryu",
+    "kind": "carrier",
+    "label": "Sōryū",
+    "speed": 25
+  },
+  "ww2-pacific.tbd": {
+    "key": "tbd",
+    "kind": "aircraft",
+    "label": "TBD Devastator",
+    "shortLabel": "Devastator",
+    "groupRole": "Torpederos",
+    "role": "Torpedero",
+    "speed": 105,
+    "sea": 8,
+    "air": 4,
+    "fuel": 180,
+    "service": 45,
+    "capabilities": {
+      "strike": true
+    }
+  },
+  "ww2-pacific.tone": {
+    "key": "tone",
+    "kind": "cruiser",
+    "label": "Tone",
+    "speed": 27
+  },
+  "ww2-pacific.val": {
+    "key": "val",
+    "kind": "aircraft",
+    "label": "D3A Val",
+    "shortLabel": "Val",
+    "groupRole": "Bombarderos",
+    "role": "Picado",
+    "speed": 120,
+    "sea": 8,
+    "air": 4,
+    "fuel": 180,
+    "service": 40,
+    "capabilities": {
+      "strike": true,
+      "land": true
+    }
+  },
+  "ww2-pacific.vindicator": {
+    "key": "vindicator",
+    "kind": "aircraft",
+    "label": "SB2U Vindicator",
+    "shortLabel": "Vindicator",
+    "groupRole": "Bombarderos",
+    "role": "Picado",
+    "speed": 108,
+    "sea": 7,
+    "air": 4,
+    "fuel": 165,
+    "service": 42,
+    "capabilities": {
+      "strike": true,
+      "shoreCarrierTransfer": true
+    }
+  },
+  "ww2-pacific.wildcat": {
+    "key": "wildcat",
+    "kind": "aircraft",
+    "label": "F4F Wildcat",
+    "shortLabel": "Wildcat",
+    "groupRole": "Cazas",
+    "role": "Caza",
+    "speed": 135,
+    "sea": 8,
+    "air": 5,
+    "fuel": 160,
+    "service": 25,
+    "capabilities": {
+      "fighter": true,
+      "shoreCarrierTransfer": true
+    }
+  },
+  "ww2-pacific.yorktown": {
+    "key": "yorktown",
+    "kind": "carrier",
+    "label": "Yorktown",
+    "speed": 25
+  },
+  "ww2-pacific.zero": {
+    "key": "zero",
+    "kind": "aircraft",
+    "label": "A6M2 Zero",
+    "shortLabel": "Zero",
+    "groupRole": "Cazas",
+    "role": "Caza",
+    "speed": 150,
+    "sea": 8,
+    "air": 5,
+    "fuel": 210,
+    "service": 25,
+    "capabilities": {
+      "fighter": true
+    }
+  }
+}

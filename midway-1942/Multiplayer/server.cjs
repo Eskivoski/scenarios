@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const v8 = require("node:v8");
 const { performance } = require("node:perf_hooks");
-const M = require("./public/engine.js");
+const { engine: M, clientScript } = require("./simulation.cjs");
 
 const dataDir = path.resolve(process.env.DATA_DIR || "./data-014");
 const origin = process.env.PUBLIC_ORIGIN ? new URL(process.env.PUBLIC_ORIGIN).origin : null;
@@ -28,7 +28,8 @@ const modes = ["ai", "pvp", "demo"];
 const assets = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/demo", ["index.html", "text/html; charset=utf-8"]],
-  ...["text", "interface", "engine", "game"].map(name => ["/" + name + ".js", [name + ".js", "text/javascript; charset=utf-8"]])
+  ...["text", "interface", "unit-art", "flight-operations", "aeronaval-engine", "engine", "game"]
+    .map(name => ["/" + name + ".js", [name + ".js", "text/javascript; charset=utf-8"]])
 ]);
 
 const isRecord = value => Boolean(value && Object.getPrototypeOf(value) === Object.prototype);
@@ -321,6 +322,10 @@ async function dispatch(req, res) {
   res.setHeader("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
   const url = new URL(req.url, "http://localhost");
   const { pathname } = url;
+  if (req.method === "GET" && pathname === "/midway-configuration.js") {
+    res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
+    return res.end(clientScript);
+  }
   const asset = assets.get(/^\/partida\/[a-f0-9]{24}$/.test(pathname) ? "/" : pathname);
   if (req.method === "GET" && asset) {
     res.writeHead(200, { "Content-Type": asset[1] });
