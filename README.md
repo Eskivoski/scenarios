@@ -6,27 +6,26 @@ This repository is the single home for scenario-specific content. Keep one direc
 
 | Repository | Responsibility |
 | --- | --- |
-| [eskivoski-games-core](https://github.com/Eskivoski/eskivoski-games-core) | Shared game engine and common in-game interface. |
-| [eskivoski-website](https://github.com/Eskivoski/eskivoski-website) | Website, its server and deployment work. |
-| [eskivoski-games-library](https://github.com/Eskivoski/eskivoski-games-library) | Reusable content pack: units, terrain, capabilities, rules, themes and artwork. |
+| [Core](https://github.com/Eskivoski/Core) | Shared game engine and common in-game interface. |
+| [Website](https://github.com/Eskivoski/Website) | Website, its server and deployment work. |
+| [Library](https://github.com/Eskivoski/Library) | Reusable content pack: units, terrain, capabilities, rules, themes and artwork. |
 | **scenarios** | Scenario maps, setup, sides, objectives, events and optional hooks. |
 
 ## Layout
 
 Each scenario gets a stable directory ID and a `scenario.json` manifest. Store scenario-specific maps, deployment, objectives, reinforcements, events, documentation and artwork there. Reference reusable unit, terrain, capability, rules and theme IDs from the content pack rather than duplicating shared definitions.
 
-Keep shared simulation rules and the common interface in `eskivoski-games-core`. Use `hooks.js` only for scenario logic that cannot be represented through the shared engine and pack contracts. Record the schema versions used by each playable build.
+Keep shared simulation rules and the common interface in `Core`. Use `hooks.js` only for scenario logic that cannot be represented through the shared engine and pack contracts. Record the schema versions used by each playable build.
 
-## Migration status
+## Play Midway 1942
 
-The [Midway IC 004 server](midway-1942/Multiplayer/) runs the demo, full single-player and two-player modes.
-It loads [unit deployment](midway-1942/Multiplayer/deployment/units.json) and
-[balance](midway-1942/Multiplayer/deployment/balance.json), using reusable unit definitions from Library
-and simulation rules from Core. The standalone `Demo/` and `Single Player/` directories
-preserve the older builds. The archived [Midway repository](https://github.com/Eskivoski/Midway) remains
-as a rollback copy.
+[Download Midway-1942.zip](https://github.com/Eskivoski/scenarios/raw/refs/heads/main/midway-1942/Midway-1942.zip) and extract it. Open `Play Offline/index.html` in your browser for the full single-player game, or open `Play Offline/demo.html` for the shorter demo.
 
-The Desert War prototype is outside GitHub. The other scenario repositories contained scaffolds only and remain archived as rollback copies. Coral Sea is excluded from the active lineup. Dardanelles is included as a planned scenario.
+The package also includes the IC 004 server edition with a demo, full single-player, and two-player modes. With Node.js 22 or later, run `node server.cjs` from the extracted `Server` directory and open [the lobby](http://localhost:8080/). See `README.txt` inside the ZIP for setup details.
+
+The [Midway unit catalogue](https://github.com/Eskivoski/Library/tree/main/scenarios/midway-1942) documents the standalone edition's starting forces and links to the shared unit definitions.
+
+The Desert War prototype is outside GitHub. The archived scenario repositories preserve earlier work. Dardanelles is a planned scenario.
 
 ## Active scenario catalogue
 
